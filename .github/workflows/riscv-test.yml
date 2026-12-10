@@ -42,7 +42,7 @@ jobs:
       - name: Verify LuaJIT binary
         run: |
           file src/luajit
-          qemu-riscv64-static -cpu ${{ matrix.qemu-cpu }} -L /usr/riscv64-linux-gnu \
+          qemu-riscv64 -cpu ${{ matrix.qemu-cpu }} -L /usr/riscv64-linux-gnu \
             src/luajit -v
       
       - name: Checkout LuaJIT-test-cleanup
