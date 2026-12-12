@@ -8,12 +8,24 @@ on:
 
 jobs:
   test-riscv:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: read
     strategy:
       matrix:
-        qemu-cpu: [sifive-u54, veyron-v1]
+        include:
+          - os: ubuntu-24.04
+            qemu-pkg: qemu-user-static
+            qemu-bin: qemu-riscv64-static
+            qemu-cpu: sifive-u54
+          - os: ubuntu-24.04
+            qemu-pkg: qemu-user-static
+            qemu-bin: qemu-riscv64-static
+            qemu-cpu: veyron-v1
+          - os: ubuntu-26.04
+            qemu-pkg: qemu-user-hwe
+            qemu-bin: qemu-riscv64
+            qemu-cpu: rva23u64
     
     steps:
       - name: Checkout LuaJIT
@@ -25,7 +37,7 @@ jobs:
           sudo apt-get install -y \
             build-essential \
             crossbuild-essential-riscv64 \
-            qemu-user-hwe
+            ${{ matrix.qemu-pkg }}
       
       - name: Build LuaJIT for RISC-V 64
         run: |
@@ -42,7 +54,7 @@ jobs:
       - name: Verify LuaJIT binary
         run: |
           file src/luajit
-          qemu-riscv64 -cpu ${{ matrix.qemu-cpu }} -L /usr/riscv64-linux-gnu \
+          ${{ matrix.qemu-bin }} -cpu ${{ matrix.qemu-cpu }} -L /usr/riscv64-linux-gnu \
             src/luajit -v
       
       - name: Checkout LuaJIT-test-cleanup
@@ -51,11 +63,11 @@ jobs:
           repository: LuaJIT/LuaJIT-test-cleanup
           path: test-suite
       
-      - name: Run LuaJIT test suite with qemu-riscv64 -cpu ${{ matrix.qemu-cpu }}
+      - name: Run LuaJIT test suite with ${{ matrix.qemu-bin }} -cpu ${{ matrix.qemu-cpu }}
         run: |
           cd test-suite
-          echo "Running tests with CPU: ${{ matrix.cpu }}"
+          echo "Running tests with CPU: ${{ matrix.qemu-cpu }}"
           for i in {1..372} {374..379} {381..517}; do
-            qemu-riscv64-static -cpu ${{ matrix.qemu-cpu }} -L /usr/riscv64-linux-gnu \
+            ${{ matrix.qemu-bin }} -cpu ${{ matrix.qemu-cpu }} -L /usr/riscv64-linux-gnu \
               ../src/luajit test/test.lua +slow $i
           done
